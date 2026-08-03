@@ -1,0 +1,9 @@
+# Dependencies for streamlit_app.py (the Streamlit Cloud prototype) only.
+# The real backend/frontend have their own dependency manifests
+# (backend/pyproject.toml, frontend/package.json) — this file exists solely
+# because Streamlit Community Cloud auto-detects a root-level requirements.txt.
+streamlit==1.54.0
+yfinance==1.5.2
+pandas==2.3.3
+numpy==2.4.2
+plotly==6.7.0

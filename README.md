@@ -9,6 +9,18 @@ books-and-records system, or a source of guaranteed real-time exchange data.
 See [`docs/production-readiness.md`](docs/production-readiness.md) for an
 honest, per-area status of what is implemented, scaffolded, or not built.
 
+## Live prototype
+
+[`streamlit_app.py`](streamlit_app.py) is a single-file, rapid-prototype
+companion deployed on Streamlit Community Cloud — no login, no persistence,
+no database; it reimplements the same valuation/return/risk conventions
+against live Yahoo Finance data for a quick, shareable demo. It exists
+because Streamlit Cloud can only run one Python script and can't host this
+platform's real architecture (FastAPI + Postgres + Redis) — see
+`docs/production-readiness.md` for how the two relate. The full platform's
+own deployment path (Render, via [`render.yaml`](render.yaml)) is documented
+in [`docs/deployment.md`](docs/deployment.md).
+
 ## What's here (Phase C vertical slice + Phase D scaffolding)
 
 - **Auth & RBAC**: register/login/JWT, organisation isolation, 5 roles.
