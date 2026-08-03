@@ -1,0 +1,96 @@
+[project]
+name = "portfolio-platform-backend"
+version = "0.1.0"
+description = "Portfolio construction, analytics, optimisation and reporting API"
+requires-python = ">=3.12"
+dependencies = [
+    "fastapi==0.141.1",
+    "uvicorn[standard]==0.52.1",
+    "pydantic==2.13.4",
+    "pydantic-settings==2.14.2",
+    "sqlalchemy==2.0.36",
+    "alembic==1.18.5",
+    "asyncpg==0.30.0",
+    "psycopg2-binary==2.9.10",
+    "redis==5.2.1",
+    "celery==5.4.0",
+    "pandas==3.0.5",
+    "numpy==2.5.1",
+    "scipy==1.18.0",
+    "cvxpy==1.6.0",
+    "statsmodels==0.14.4",
+    "yfinance==0.2.51",
+    "httpx==0.28.1",
+    "tenacity==9.1.4",
+    "python-jose[cryptography]==3.5.0",
+    "bcrypt==5.0.0",
+    "python-multipart==0.0.32",
+    "openpyxl==3.1.5",
+    "structlog==26.1.0",
+    "email-validator==2.3.0",
+]
+
+# Notes on version choices: this project pins to whatever was the current
+# stable, mutually-compatible set at the time of writing (verified by the
+# test suite actually running against these exact versions — see
+# docs/production-readiness.md). pandas 3.x and numpy 2.5.x are recent major
+# versions; re-run the full test suite before bumping either independently,
+# since pandas' Copy-on-Write semantics changed materially across the 2.x/3.x
+# line. cvxpy/statsmodels/redis/celery are required for Phase D features
+# (optimisation, background jobs) that are scaffolded but not exercised by
+# this vertical slice's test suite yet.
+
+[project.optional-dependencies]
+dev = [
+    "pytest==9.1.1",
+    "pytest-asyncio==0.25.0",
+    "pytest-cov==6.0.0",
+    "httpx==0.28.1",
+    "ruff==0.16.1",
+    "mypy==1.14.0",
+    "pip-audit==2.7.3",
+    "bandit==1.8.0",
+    "hypothesis==6.165.0",
+    "respx==0.23.1",
+]
+
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[tool.setuptools.packages.find]
+include = ["app*"]
+
+[tool.ruff]
+line-length = 100
+target-version = "py312"
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "UP", "B", "SIM"]
+# FastAPI's dependency-injection idiom is `param: T = Depends(...)` /
+# `Query(...)` / `Body(...)` as a default argument — flake8-bugbear's B008
+# flags function calls in defaults as a general anti-pattern, but this is the
+# framework's documented pattern, so those specific callables are exempted
+# rather than disabling B008 wholesale.
+[tool.ruff.lint.flake8-bugbear]
+extend-immutable-calls = [
+    "fastapi.Depends",
+    "fastapi.Query",
+    "fastapi.Body",
+    "fastapi.Path",
+    "fastapi.Header",
+    "fastapi.Cookie",
+    "fastapi.File",
+    "fastapi.Form",
+    "fastapi.Security",
+]
+
+[tool.mypy]
+python_version = "3.12"
+ignore_missing_imports = true
+disallow_untyped_defs = false
+warn_unused_ignores = true
+
+[tool.pytest.ini_options]
+asyncio_mode = "auto"
+testpaths = ["app/tests"]

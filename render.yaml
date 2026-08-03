@@ -1,0 +1,85 @@
+# Render Blueprint — https://render.com/docs/blueprint-spec
+#
+# Deploys: Postgres, Redis, the FastAPI backend, a Celery worker, and the
+# static frontend. Push this repo to GitHub, then in Render: New -> Blueprint
+# -> select this repo. Render reads this file and provisions everything
+# below in one go. You still need to set FRED_API_KEY yourself (optional)
+# and review the generated JWT_SECRET_KEY.
+#
+# Free-tier notes: Render's free Postgres expires after 90 days and free web
+# services spin down after 15 minutes of inactivity (first request after
+# that is slow to "wake up"). Fine for a demo; upgrade the plan for anything
+# beyond that. Redis on Render is a paid add-on only — see the comment on
+# the `redis` service below for the free alternative used here.
+
+databases:
+  - name: portfolio-platform-db
+    plan: free
+    databaseName: portfolio_platform
+    user: portfolio
+
+services:
+  # Render's own Redis offering has no free tier, so this uses Upstash's
+  # free-tier Redis (REDIS_URL supplied manually as a secret env var on the
+  # backend/worker services below) instead of provisioning Redis here.
+  # If you'd rather pay for Render's managed Redis, add a `type: redis`
+  # service here and point REDIS_URL/CELERY_BROKER_URL/CELERY_RESULT_BACKEND
+  # at it instead.
+
+  - type: web
+    name: portfolio-platform-backend
+    runtime: docker
+    dockerfilePath: ./backend/Dockerfile
+    dockerContext: ./backend
+    plan: free
+    healthCheckPath: /api/v1/health/ready
+    envVars:
+      - key: ENVIRONMENT
+        value: production
+      - key: DATABASE_URL
+        fromDatabase:
+          name: portfolio-platform-db
+          property: connectionString
+      - key: JWT_SECRET_KEY
+        generateValue: true
+      - key: CORS_ALLOWED_ORIGINS
+        value: '["https://portfolio-platform-frontend.onrender.com"]'
+      - key: REDIS_URL
+        sync: false
+      - key: CELERY_BROKER_URL
+        sync: false
+      - key: CELERY_RESULT_BACKEND
+        sync: false
+      - key: FRED_API_KEY
+        sync: false
+
+  - type: worker
+    name: portfolio-platform-worker
+    runtime: docker
+    dockerfilePath: ./backend/Dockerfile
+    dockerContext: ./backend
+    dockerCommand: celery -A app.workers.celery_app worker --loglevel=info
+    plan: free
+    envVars:
+      - key: DATABASE_URL
+        fromDatabase:
+          name: portfolio-platform-db
+          property: connectionString
+      - key: JWT_SECRET_KEY
+        sync: false
+      - key: REDIS_URL
+        sync: false
+      - key: CELERY_BROKER_URL
+        sync: false
+      - key: CELERY_RESULT_BACKEND
+        sync: false
+
+  - type: web
+    name: portfolio-platform-frontend
+    runtime: docker
+    dockerfilePath: ./frontend/Dockerfile
+    dockerContext: ./frontend
+    plan: free
+    envVars:
+      - key: VITE_API_BASE_URL
+        value: https://portfolio-platform-backend.onrender.com/api/v1
